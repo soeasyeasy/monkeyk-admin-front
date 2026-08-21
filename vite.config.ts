@@ -13,7 +13,9 @@ export default defineConfig({
 
   /** 开发服务器配置 */
   server: {
-    port: 80, // 开发服务器端口设为 80
+    host: true,       // 允许通过 hosts 映射的域名访问
+    port: 80,         // 开发服务器端口设为 80
+    allowedHosts: true, // 允许该域名访问
     /**
      * API 代理配置
      * 将前端 /api/* 的请求代理到后端 UAT 环境
@@ -22,7 +24,7 @@ export default defineConfig({
      */
     proxy: {
       '/api': {
-        target: 'https://major-saas-uat.bewg.net.cn',
+        target: 'admin.monkeyk.cn:8080',
         changeOrigin: true, // 修改请求头中的 Origin 为目标域名
         secure: true,       // 后端使用 HTTPS
         rewrite: (path) => path, // 保持原始路径不变
