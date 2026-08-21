@@ -43,7 +43,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { retrieveToken, getUserInfo } from '../api/auth'
+import { retrieveToken, getUserInfo, saveTokens } from '../api/auth'
 
 /** 路由实例 */
 const router = useRouter()
@@ -86,14 +86,10 @@ async function handleCallback() {
       throw new Error('未获取到 accessToken')
     }
 
-    const { accessToken, idToken } = tokenRes.data
+    const { accessToken, idToken, expiresIn } = tokenRes.data
 
-    // 存储 Token
-    localStorage.setItem('token', accessToken)
-    if (idToken) {
-      localStorage.setItem('idToken', idToken)
-    }
-    localStorage.setItem('isLoggedIn', 'true')
+    // 存储 Token（统一处理过期时间）
+    saveTokens(accessToken, idToken, expiresIn)
 
     statusText.value = '正在获取用户信息...'
 

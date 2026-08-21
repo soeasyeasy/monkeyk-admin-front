@@ -147,12 +147,9 @@
  * - handleLogout: 清除登录状态并跳转回登录页
  */
 import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { ssoSignout } from '../api/auth'
 import type { UserInfo } from '../api/auth'
-
-/** 路由实例 */
-const router = useRouter()
 
 /** 用户信息（从 localStorage 读取） */
 const userInfo = ref<UserInfo | null>(null)
@@ -182,16 +179,15 @@ onMounted(() => {
 })
 
 /**
- * 退出登录：清除所有 localStorage 状态，跳转到登录页
+ * 退出登录：走 SSO 登出流程
+ * ssoSignout() 内部会：
+ * 1. 先读取并保存 idToken
+ * 2. 清除本地登录态
+ * 3. 携带 idToken 跳转到认证中心注销 SSO 会话
  */
 function handleLogout() {
-  // 清除所有登录态凭证
-  localStorage.removeItem('token')
-  localStorage.removeItem('idToken')
-  localStorage.removeItem('isLoggedIn')
-  localStorage.removeItem('userInfo')
   ElMessage.info('已退出登录')
-  router.push({ name: 'Login' })
+  ssoSignout()
 }
 </script>
 

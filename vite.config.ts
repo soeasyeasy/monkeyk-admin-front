@@ -24,9 +24,11 @@ export default defineConfig({
      */
     proxy: {
       '/api': {
-        target: 'admin.monkeyk.cn:8080',
+        // 后端地址：本地后端（按对接文档为 localhost:8080）
+        // 如需直连 UAT：改为 https://major-saas-uat.bewg.net.cn
+        target: 'http://localhost:8080',
         changeOrigin: true, // 修改请求头中的 Origin 为目标域名
-        secure: true,       // 后端使用 HTTPS
+        secure: false,      // 本地后端为 HTTP，关闭证书校验
         rewrite: (path) => path, // 保持原始路径不变
       },
     },

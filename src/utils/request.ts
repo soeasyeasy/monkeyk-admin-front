@@ -9,6 +9,8 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import router from '../router'
+// 从独立工具模块导入，避免与 auth.ts 循环依赖
+import { isTokenExpired, clearAuthState } from './token'
 
 /** 创建 axios 实例 */
 const request = axios.create({
@@ -27,6 +29,13 @@ const request = axios.create({
  */
 request.interceptors.request.use(
   (config) => {
+    // token 已过期：清除登录态并跳转登录页，直接取消本次请求
+    if (isTokenExpired()) {
+      clearAuthState()
+      router.push({ name: 'Login' })
+      return Promise.reject(new Error('登录已过期，请重新登录'))
+    }
+
     const token = localStorage.getItem('token')
     if (token) {
       config.headers.Authorization = `Bearer ${token}`

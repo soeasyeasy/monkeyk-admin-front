@@ -10,6 +10,23 @@
  * 后端域名：https://major-saas-uat.bewg.net.cn/
  */
 import request from '../utils/request'
+// 从独立工具模块导入 token 存取逻辑（避免与 request.ts 循环依赖）
+import {
+  saveTokens,
+  isTokenExpired,
+  clearAuthState,
+  TOKEN_EXPIRE_KEY,
+  TOKEN_DEFAULT_EXPIRES,
+} from '../utils/token'
+
+// 对外转发 token 工具函数，保持调用方 import 路径不变
+export {
+  saveTokens,
+  isTokenExpired,
+  clearAuthState,
+  TOKEN_EXPIRE_KEY,
+  TOKEN_DEFAULT_EXPIRES,
+}
 
 /** 后端基础域名（SSO 登录页需要跳转到此域名） */
 export const SSO_BASE_URL = 'https://major-saas-uat.bewg.net.cn'
@@ -97,11 +114,51 @@ export function retrieveToken(loginId: string): Promise<{
   data: {
     accessToken: string
     idToken: string
+    expiresIn?: number
   }
 }> {
   return request.get(`/api/v1/login/retrieveToken`, {
     params: { loginId },
   }) as any
+}
+
+
+
+/**
+ * SSO 登出
+ *
+ * 对接文档：GET /login/signout?tenantId=...&idToken=...&clientIdentifier=...
+ * 流程：
+ * 1. 先清除本地登录态
+ * 2. 携带 idToken 跳转到认证中心注销 SSO 会话
+ * 3. 认证中心登出完成后会跳回前端（postLogoutRedirect）
+ */
+export function ssoSignout(): void {
+  // 保存 idToken（登出回调需要），其余本地状态先清掉
+  const idToken = localStorage.getItem('idToken')
+  clearAuthState()
+
+  if (idToken) {
+    // 客户端类型：移动端为 App，其余为 PC
+    const clientIdentifier = /Mobi|Android/i.test(navigator.userAgent) ? 'App' : 'PC'
+    const signoutUrl =
+      `${SSO_BASE_URL}/login/signout` +
+      `?tenantId=${TENANT_ID}` +
+      `&idToken=${encodeURIComponent(idToken)}` +
+      `&clientIdentifier=${clientIdentifier}`
+    window.location.href = signoutUrl
+  } else {
+    // 无 idToken 时直接回登录页
+    window.location.href = '/login'
+  }
+}
+
+/**
+ * 退出登录（兼容旧调用）
+ * 统一走 SSO 登出流程
+ */
+export function logout(): void {
+  ssoSignout()
 }
 
 /**
@@ -121,12 +178,4 @@ export function getUserInfo(): Promise<{
   return request.get('/api/v1/user') as any
 }
 
-/**
- * 退出登录（预留接口）
- * 清除本地 token 即可，如需调用后端注销接口再补充
- */
-export function logout(): void {
-  localStorage.removeItem('token')
-  localStorage.removeItem('refreshToken')
-  localStorage.removeItem('userInfo')
-}
+
